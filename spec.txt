@@ -1,0 +1,45 @@
+This is a pipeline to execute the Algorithm for Preicion Medicine by Dr. Matt Might. 
+It starts with exome data and ends with targets and potential drugs to target them. 
+This is an extremely high level overview that is likely to change and refine as more information is gathered and approaches are tested. 
+
+Stage 1: variants and pathogenicity 
+    - Inputs: assembled exome data (fastq[?])
+    - Call variants and match against ClinVar to check for known diseases. If unknown, pass through REVEL, AlphaMissense
+    - Outputs: Sequences with mutations, each assigned a pathogenicity score with sources for how that score was determined 
+
+Stage 2: network analysis
+    - Inputs: mutations with predicted pathogenicity scores
+    - Filters the most likely pathogenicity scores and keep proteins with likely pathogenic mutations
+    - determine type of mutation (nonsense, missense, synonymous)
+    - Construct protein interaction networks with STRING, BioGRID, and Reactome networks 
+    - Perform network analysis with Random Walk with Restart to determine potential downstream impacts of mutations 
+        - nonsense/indels almost always correlates with significant decrease in activity
+        - missense may require testing both hypotheses
+            - If enzymatic: MMPBSA comparison of binding to substrate with wild type 
+            - Check for splicing changes or glycosylation pattern changes
+        - synonymous mutations require AlphaGenome analysis => determine cell perturbation profiles 
+            - Also check for splicing changes with https://esefinder.ahc.umn.edu/cgi-bin/tools/ESE3/esefinder.cgi
+    - Search and process literature with LLM with **strict** citations to predict potential impacts of protein mutation 
+    - Use LLM to create reports with strict citations from literature and network tests for how well a putative mutation explains symptoms 
+    - **Human feedback point here
+    - Output: Report of predicted impacts of each mutation with sources from literature and software tools; protein interaction networks with perturbations
+
+Stage 3: target selection 
+    - Inputs: selected variant; interaction network for that variant 
+    - If overactive protein, target this protein for inhibition 
+    - Unhandled case: synonymous pathogenic mutation; requires more research
+    - Determine if mutated protein can be targeted [WIP, likely requires mannual case handling to guide decision-making]
+    - If not, target downstream pathways or upstream regulatory nodes 
+    - Once target is found, design of therapeutic begins
+    - If target needs to be inhibited: 
+        - Design of proteins with RFDiffusion3 pipeline for top proteins 
+        - Screen against database of human-safe drugs (such as repoDB) using Vina 
+        - Promising candidates cross screened for off-target binding, then to to WESTPA simulations for binding kinetics 
+    - If target needs agonist: 
+        - Similar steps as antagonist creation with special analysis into 
+        - May require WESTPA for long-term conformational changes
+        - AF3 modeling for apo vs holo state differences?
+    - Outputs: list of therapeutics with safety tags (predicted ADMET, documented usage in humans/non-humans, etc.) and mechanisms for lab testing
+
+
+
